@@ -1,0 +1,6 @@
+{
+  "name": "XTN Academy ERP",
+  "description": "Coaching Class ERP Management System for managing batches, students, attendance, fees, and timetables.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,11 +1,46 @@
-<div align="center">
+# Coaching Class ERP Management System
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Web application for managing academic, administrative, and financial operations of a coaching institute.
 
-  <h1>Built with AI Studio</h2>
+## Tech Stack
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Frontend:** React.js (Vite), Tailwind CSS, React Router, Axios
+- **Backend:** Python Django, Django REST Framework, PostgreSQL, JWT
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Project Structure
 
-</div>
+```text
+ERP/
+├── frontend/
+│   └── src/
+│       ├── app/          # App root and route definitions
+│       ├── components/   # Layout and reusable UI components
+│       ├── config/       # Site configuration and navigation
+│       ├── mocks/        # Mock datasets
+│       ├── services/     # Async API/service layer
+│       └── pages/        # Route-level pages
+└── backend/              # Django REST API service
+```
+
+## Getting Started (Frontend)
+
+```bash
+npm install
+npm run dev
+```
+
+Copy `.env.example` to `.env` to configure environment variables:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000/api/v1
+VITE_USE_MOCK_API=true
+```
+
+Set `VITE_USE_MOCK_API=false` when connecting to the live Django REST API.
+
+## Available Scripts
+
+- `npm run dev` — start local dev server
+- `npm run build` — build for production
+- `npm run lint` — run TypeScript/ESLint checks
+- `npm run preview` — preview production build
