@@ -1,198 +1,115 @@
-import { useEffect, useState } from 'react';
-import { ErpRoute } from '../config/site';
+import { useState } from 'react';
 import {
-  AttendanceLog,
-  AttendanceStatus,
+  AttendanceMap,
   Batch,
-  FeeTransaction,
-  Student,
-  TimetableSlot,
+  BinaryAttendance,
+  StudentRecord,
+  StudyMaterial,
+  WhatsAppNotificationLog,
 } from '../mocks/erpData';
-import { ErpSession, erpService } from '../services/erpService';
-import { Sidebar } from '../components/Sidebar';
-import { Topbar } from '../components/Topbar';
-import { LoginPortalPage } from '../pages/LoginPortalPage';
-import { DashboardPage } from '../pages/DashboardPage';
-import { BatchesPage } from '../pages/BatchesPage';
-import { StudentsPage } from '../pages/StudentsPage';
-import { AttendancePage } from '../pages/AttendancePage';
-import { FeesPage } from '../pages/FeesPage';
-import { TimetablePage } from '../pages/TimetablePage';
+import { erpService, UserSession } from '../services/erpService';
+import { LoginPage } from '../pages/LoginPage';
+import { TeacherDashboard } from '../pages/TeacherDashboard';
+import { StudentDashboard } from '../pages/StudentDashboard';
 
+/**
+ * Flat internal routing (Task #1):
+ * No public/marketing pages. Direct role-based access strictly for Teachers and Students.
+ */
 export function App() {
-  const [session, setSession] = useState<ErpSession | null>(() =>
+  const [session, setSession] = useState<UserSession | null>(() =>
     erpService.getSession(),
   );
-  const [activeRoute, setActiveRoute] = useState<ErpRoute>('overview');
-  const [focusedBatchId, setFocusedBatchId] = useState<string | undefined>(
-    undefined,
+  const [attendance, setAttendance] = useState<AttendanceMap>(() =>
+    erpService.getAttendance(),
   );
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [materials, setMaterials] = useState<StudyMaterial[]>(() =>
+    erpService.getMaterials(),
+  );
+  const [logs, setLogs] = useState<WhatsAppNotificationLog[]>(() =>
+    erpService.getNotificationLogs(),
+  );
 
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [transactions, setTransactions] = useState<FeeTransaction[]>([]);
-  const [attendance, setAttendance] = useState<AttendanceLog>({});
-  const [timetable, setTimetable] = useState<TimetableSlot[]>([]);
-  const [loading, setLoading] = useState(true);
+  const batches = erpService.getBatches();
+  const students = erpService.getStudents();
+  const transactions = erpService.getTransactions();
 
-  useEffect(() => {
-    let active = true;
-    async function loadAll() {
-      const [b, s, t, a, tt] = await Promise.all([
-        erpService.fetchBatches(),
-        erpService.fetchStudents(),
-        erpService.fetchTransactions(),
-        erpService.fetchAttendance(),
-        erpService.fetchTimetable(),
-      ]);
-      if (!active) return;
-      setBatches(b);
-      setStudents(s);
-      setTransactions(t);
-      setAttendance(a);
-      setTimetable(tt);
-      setLoading(false);
-    }
-    loadAll();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleSignIn = (nextSession: ErpSession) => {
-    erpService.saveSession(nextSession);
-    setSession(nextSession);
-    setActiveRoute('overview');
+  const handleSignIn = (next: UserSession) => {
+    erpService.saveSession(next);
+    setSession(next);
   };
 
   const handleLogout = () => {
     erpService.clearSession();
     setSession(null);
-    setMobileMenuOpen(false);
   };
 
-  const handleNavigate = (route: ErpRoute, batchId?: string) => {
-    setFocusedBatchId(batchId);
-    setActiveRoute(route);
-  };
-
-  const handleAddStudent = async (input: {
-    name: string;
-    email: string;
-    phone: string;
-    guardianPhone: string;
-    batchId: string;
-    initialPaid: number;
-  }) => {
-    const updated = await erpService.addStudent(input);
-    setStudents(updated.students);
-    setBatches(updated.batches);
-    setTransactions(updated.transactions);
-  };
-
-  const handleSaveAttendance = async (
-    dateKey: string,
-    batchId: string,
-    records: Record<string, AttendanceStatus>,
+  const handleSubmitAttendance = (
+    dateIso: string,
+    batch: Batch,
+    records: Record<string, BinaryAttendance>,
+    batchStudents: StudentRecord[],
   ) => {
-    const updated = await erpService.saveBatchAttendance(
-      dateKey,
-      batchId,
+    const result = erpService.submitAttendance(
+      dateIso,
+      batch,
       records,
+      batchStudents,
     );
-    setAttendance(updated);
+    setAttendance(result.attendance);
+    setLogs(result.logs);
+    return result.absentCount;
   };
 
-  const handleRecordPayment = async (input: {
-    studentId: string;
-    amount: number;
-    mode: FeeTransaction['mode'];
-    note: string;
-  }) => {
-    const updated = await erpService.recordPayment(input);
-    setStudents(updated.students);
-    setTransactions(updated.transactions);
+  const handleAddMaterial = (input: Omit<StudyMaterial, 'id' | 'uploadedAt'>) => {
+    setMaterials(erpService.addMaterial(input));
   };
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] text-sm text-slate-600">
-        Loading XTN Academy ERP...
-      </div>
-    );
-  }
+  const handleDeleteMaterial = (id: string) => {
+    setMaterials(erpService.deleteMaterial(id));
+  };
+
+  const handleSendFeeReminders = (targets: StudentRecord[]) => {
+    const result = erpService.sendFeeReminders(targets, batches);
+    setLogs(result.logs);
+    return result.count;
+  };
 
   if (!session) {
-    return <LoginPortalPage batches={batches} onSignIn={handleSignIn} />;
+    return <LoginPage students={students} onSignIn={handleSignIn} />;
   }
 
-  return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900">
-      <Sidebar
-        activeRoute={activeRoute}
-        mobileOpen={mobileMenuOpen}
-        onSelectRoute={(route) => handleNavigate(route)}
-        onCloseMobile={() => setMobileMenuOpen(false)}
+  if (session.role === 'teacher') {
+    return (
+      <TeacherDashboard
+        session={session}
+        batches={batches}
+        students={students}
+        attendance={attendance}
+        materials={materials}
+        logs={logs}
+        onLogout={handleLogout}
+        onSubmitAttendance={handleSubmitAttendance}
+        onAddMaterial={handleAddMaterial}
+        onDeleteMaterial={handleDeleteMaterial}
+        onSendFeeReminders={handleSendFeeReminders}
       />
+    );
+  }
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar
-          activeRoute={activeRoute}
-          session={session}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onLogout={handleLogout}
-          onPrimaryAction={
-            activeRoute === 'overview'
-              ? () => handleNavigate('attendance')
-              : undefined
-          }
-          primaryActionLabel={
-            activeRoute === 'overview' ? 'Take attendance' : undefined
-          }
-        />
+  const currentStudent =
+    students.find((s) => s.id === session.studentId) ?? students[0];
+  const currentBatch = batches.find((b) => b.id === currentStudent.batchId);
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {activeRoute === 'overview' && (
-            <DashboardPage
-              batches={batches}
-              students={students}
-              transactions={transactions}
-              attendance={attendance}
-              onNavigate={handleNavigate}
-            />
-          )}
-          {activeRoute === 'batches' && (
-            <BatchesPage batches={batches} onNavigate={handleNavigate} />
-          )}
-          {activeRoute === 'students' && (
-            <StudentsPage
-              batches={batches}
-              students={students}
-              initialBatchId={focusedBatchId}
-              onAddStudent={handleAddStudent}
-            />
-          )}
-          {activeRoute === 'attendance' && (
-            <AttendancePage
-              batches={batches}
-              students={students}
-              attendance={attendance}
-              initialBatchId={focusedBatchId}
-              onSaveAttendance={handleSaveAttendance}
-            />
-          )}
-          {activeRoute === 'fees' && (
-            <FeesPage
-              students={students}
-              transactions={transactions}
-              onRecordPayment={handleRecordPayment}
-            />
-          )}
-          {activeRoute === 'timetable' && <TimetablePage slots={timetable} />}
-        </main>
-      </div>
-    </div>
+  return (
+    <StudentDashboard
+      student={currentStudent}
+      batch={currentBatch}
+      attendance={attendance}
+      materials={materials}
+      transactions={transactions}
+      onLogout={handleLogout}
+    />
   );
 }
 

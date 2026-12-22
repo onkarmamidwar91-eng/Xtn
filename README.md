@@ -1,46 +1,47 @@
-# Coaching Class ERP Management System
+# XTN Academy — अंतर्गत कोचिंग क्लास ERP प्रणाली
 
-Web application for managing academic, administrative, and financial operations of a coaching institute.
+इयत्ता १२ वी पर्यंतच्या कोचिंग क्लाससाठी **मराठी (Marathi)** भाषेतील अंतर्गत ERP प्रणाली.  
+फक्त **शिक्षक (Teacher)** आणि **विद्यार्थी (Student)** यांच्यासाठी मर्यादित. पालकांना WhatsApp द्वारे स्वयंचलित संदेश पाठवले जातात.
 
-## Tech Stack
+## कार्यप्रणाली (Modules)
 
-- **Frontend:** React.js (Vite), Tailwind CSS, React Router, Axios
-- **Backend:** Python Django, Django REST Framework, PostgreSQL, JWT
+- **लॉगिन पोर्टल:** शिक्षक लॉगिन, विद्यार्थी लॉगिन आणि पासवर्ड रीसेट (Forgot Password).
+- **शिक्षक डॅशबोर्ड:**
+  - आजच्या बॅचेस, प्रलंबित हजेरी व अलीकडील अपलोड्सचा सारांश
+  - बॅच व तारखेनुसार हजेरी (`हजर` / `गैरहजर`) — जतन केल्यावर गैरहजर विद्यार्थ्यांच्या पालकांसाठी मराठी WhatsApp संदेश तयार होतात
+  - अभ्यास साहित्य वितरण (PDF / इमेज फाइल अपलोड आणि Google Drive लिंक्स)
+  - फी बाकी व्यवस्थापन आणि वैयक्तिक / बॅच WhatsApp स्मरणपत्रे
+  - मराठी WhatsApp टेम्पलेट्स व संदेश नोंदी
+- **विद्यार्थी डॅशबोर्ड:**
+  - वैयक्तिक हजेरी टक्केवारी आणि दिवसनिहाय नोंद
+  - बॅचनुसार अभ्यास साहित्य व Google Drive लिंक्स
+  - एकूण फी, जमा, बाकी, अंतिम तारीख आणि मागील व्यवहार
 
-## Project Structure
+## प्रकल्प रचना
 
 ```text
-ERP/
-├── frontend/
-│   └── src/
-│       ├── app/          # App root and route definitions
-│       ├── components/   # Layout and reusable UI components
-│       ├── config/       # Site configuration and navigation
-│       ├── mocks/        # Mock datasets
-│       ├── services/     # Async API/service layer
-│       └── pages/        # Route-level pages
-└── backend/              # Django REST API service
+├── backend/
+│   ├── README.md
+│   └── API_INTEGRATION.md      # WhatsApp Business API व Google Drive दस्तऐवज
+└── src/
+    ├── app/App.tsx             # Role-based flat routing (Teacher / Student)
+    ├── config/
+    │   ├── mr.ts               # मराठी UI शब्दकोश (Label dictionary)
+    │   ├── site.ts
+    │   └── whatsappTemplates.ts # मराठी WhatsApp संदेश टेम्पलेट्स
+    ├── mocks/erpData.ts
+    ├── services/erpService.ts
+    └── pages/
+        ├── LoginPage.tsx
+        ├── TeacherDashboard.tsx
+        └── StudentDashboard.tsx
 ```
 
-## Getting Started (Frontend)
+## सुरू करण्याची पद्धत
 
 ```bash
 npm install
 npm run dev
 ```
 
-Copy `.env.example` to `.env` to configure environment variables:
-
-```env
-VITE_API_BASE_URL=http://localhost:8000/api/v1
-VITE_USE_MOCK_API=true
-```
-
-Set `VITE_USE_MOCK_API=false` when connecting to the live Django REST API.
-
-## Available Scripts
-
-- `npm run dev` — start local dev server
-- `npm run build` — build for production
-- `npm run lint` — run TypeScript/ESLint checks
-- `npm run preview` — preview production build
+`.env.example` मधील `VITE_API_BASE_URL` व `VITE_USE_MOCK_API` सेट करून लाइव्ह Django REST API जोडता येईल.
